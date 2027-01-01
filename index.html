@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đọc hoá đơn điện tử XML</title>
+<style>body{font:16px/1.5 system-ui;max-width:760px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ccc;padding:6px;text-align:left}</style>
+<h1>Đọc hoá đơn điện tử XML</h1>
+<p><input id="tep" type="file" accept=".xml" multiple aria-label="Chọn tệp hoá đơn .xml"> <button id="tai" disabled>Tải bảng kê .xlsx</button></p>
+<p id="loi" role="status"></p>
+<table><thead><tr><th>Số</th><th>Ngày</th><th>Người bán</th><th>Tổng</th></tr></thead><tbody id="ds"></tbody></table>
+<script type="module">
+  import { bangKe, dinhDangNgay, dinhDangSo, docHoaDon, giaiMa, taoXlsx, TIEU_DE_BANG_KE } from './hoa-don-xml.js';
+  const $ = (id) => document.getElementById(id);
+  let ds = [];
+  $('tep').onchange = async (e) => {
+    ds = []; const loi = []; $('ds').replaceChildren();
+    for (const t of e.target.files) {
+      try { ds.push(docHoaDon(giaiMa(new Uint8Array(await t.arrayBuffer())), t.name)); } catch (x) { loi.push(`${t.name}: ${x.message}`); }
+    }
+    for (const h of ds) {
+      const tr = document.createElement('tr');
+      for (const c of [h.kyHieu + ' ' + h.so, dinhDangNgay(h.ngay), h.ban.ten, dinhDangSo(h.tong)]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+      $('ds').append(tr);
+    }
+    $('loi').textContent = loi.join(' · '); $('tai').disabled = !ds.length;
+  };
+  $('tai').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([taoXlsx([TIEU_DE_BANG_KE, ...bangKe(ds)])])); a.download = 'bang-ke-hoa-don.xlsx'; a.click();
+  };
+</script>
+</html>
